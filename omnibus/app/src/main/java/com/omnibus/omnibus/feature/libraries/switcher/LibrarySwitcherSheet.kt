@@ -99,6 +99,7 @@ fun LibrarySwitcherSheet(
     onAddLibrary: () -> Unit = {},
     onSwitchTo: (libraryId: String) -> Unit = {},
     viewModel: LibrarySwitcherViewModel = hiltViewModel(),
+    showManageLibraries: Boolean = true, // #372
 ) {
     val uiState by viewModel.uiState.collectAsState()
     LibrarySwitcherLayout(
@@ -109,6 +110,7 @@ fun LibrarySwitcherSheet(
         onManageLibraries = onManageLibraries,
         onAddLibrary = onAddLibrary,
         signedOutLibraryIds = uiState.signedOutLibraryIds, // #372
+        showManageLibraries = showManageLibraries, // #372
     )
 }
 
@@ -139,6 +141,7 @@ internal fun switchOrClose(library: Library, close: () -> Unit, onSwitchTo: (lib
  * @param onManageLibraries Called after the sheet has closed, when "Manage libraries" was tapped.
  * @param onAddLibrary Called after the sheet has closed, when "Add library" was tapped.
  * @param signedOutLibraryIds The libraries to tag "Signed out" (#372).
+ * @param showManageLibraries Whether "Manage libraries" is offered (#372).
  */
 @Composable
 internal fun LibrarySwitcherLayout(
@@ -150,16 +153,19 @@ internal fun LibrarySwitcherLayout(
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
     signedOutLibraryIds: Set<String> = emptySet(), // #372
+    showManageLibraries: Boolean = true, // #372
 ) {
     if (centered) {
         LibrarySwitcherDialog(
             libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary,
             signedOutLibraryIds = signedOutLibraryIds,
+            showManageLibraries = showManageLibraries,
         )
     } else {
         LibrarySwitcherBottomSheet(
             libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary,
             signedOutLibraryIds = signedOutLibraryIds,
+            showManageLibraries = showManageLibraries,
         )
     }
 }
@@ -175,6 +181,7 @@ private fun LibrarySwitcherBottomSheet(
     onManageLibraries: () -> Unit,
     onAddLibrary: () -> Unit,
     signedOutLibraryIds: Set<String>, // #372
+    showManageLibraries: Boolean, // #372
 ) {
     val palette = OmnibusTheme.palette
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -203,6 +210,7 @@ private fun LibrarySwitcherBottomSheet(
             onManageLibraries = { hideThen { onDismiss(); onManageLibraries() } },
             onAddLibrary = { hideThen { onDismiss(); onAddLibrary() } },
             signedOutLibraryIds = signedOutLibraryIds,
+            showManageLibraries = showManageLibraries,
         )
     }
 }
@@ -217,6 +225,7 @@ private fun LibrarySwitcherDialog(
     onManageLibraries: () -> Unit,
     onAddLibrary: () -> Unit,
     signedOutLibraryIds: Set<String>, // #372
+    showManageLibraries: Boolean, // #372
 ) {
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
     Dialog(onDismissRequest = onDismiss) {
@@ -229,6 +238,7 @@ private fun LibrarySwitcherDialog(
             onManageLibraries = { onDismiss(); onManageLibraries() },
             onAddLibrary = { onDismiss(); onAddLibrary() },
             signedOutLibraryIds = signedOutLibraryIds,
+            showManageLibraries = showManageLibraries,
         )
     }
 }
@@ -242,6 +252,7 @@ internal fun LibrarySwitcherDialogCard(
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
     signedOutLibraryIds: Set<String> = emptySet(), // #372
+    showManageLibraries: Boolean = true, // #372
 ) {
     val palette = OmnibusTheme.palette
     Surface(
@@ -258,6 +269,7 @@ internal fun LibrarySwitcherDialogCard(
             onManageLibraries = onManageLibraries,
             onAddLibrary = onAddLibrary,
             signedOutLibraryIds = signedOutLibraryIds,
+            showManageLibraries = showManageLibraries,
         )
     }
 }
@@ -270,6 +282,8 @@ internal fun LibrarySwitcherDialogCard(
  * @param onManageLibraries Called when the "Manage libraries" action is tapped.
  * @param onAddLibrary Called when the "Add library" action is tapped.
  * @param signedOutLibraryIds The libraries to tag "Signed out" (#372).
+ * @param showManageLibraries Whether "Manage libraries" is offered. False where the shell's Manage libraries can't open,
+ * such as re-sign-in (#372).
  */
 @Composable
 internal fun LibrarySwitcherContent(
@@ -279,6 +293,7 @@ internal fun LibrarySwitcherContent(
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
     signedOutLibraryIds: Set<String> = emptySet(), // #372
+    showManageLibraries: Boolean = true, // #372
 ) {
     val palette = OmnibusTheme.palette
     Column(modifier.fillMaxWidth()) {
@@ -312,14 +327,21 @@ internal fun LibrarySwitcherContent(
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = Spacing.screen), thickness = 0.5.dp, color = palette.line)
-        AddLibraryAction(onClick = onAddLibrary, testTag = LibrarySwitcherTestTags.ADD)
-        SwitcherAction(
-            icon = R.drawable.ic_libraries_manage,
-            label = stringResource(R.string.libraries_manage_sheet_action),
-            testTag = LibrarySwitcherTestTags.MANAGE,
-            onClick = onManageLibraries,
-            modifier = Modifier.padding(bottom = Spacing.lg),
+        AddLibraryAction(
+            onClick = onAddLibrary,
+            testTag = LibrarySwitcherTestTags.ADD,
+            // Without Manage libraries below, Add library carries the sheet's bottom padding (#372).
+            modifier = if (showManageLibraries) Modifier else Modifier.padding(bottom = Spacing.lg),
         )
+        if (showManageLibraries) { // #372
+            SwitcherAction(
+                icon = R.drawable.ic_libraries_manage,
+                label = stringResource(R.string.libraries_manage_sheet_action),
+                testTag = LibrarySwitcherTestTags.MANAGE,
+                onClick = onManageLibraries,
+                modifier = Modifier.padding(bottom = Spacing.lg),
+            )
+        }
     }
 }
 

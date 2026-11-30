@@ -164,6 +164,7 @@ private fun OmnibusNavigation(startRoute: NavKey, isSignedIn: Boolean?, reSignIn
                         onDismiss = { showSwitcher = false },
                         onSwitchTo = { backstack.openSwitching(it) },
                         onAddLibrary = { backstack.openAddLibrary() },
+                        showManageLibraries = false, // #372: Manage libraries opens in the shell, not from here
                     )
                 }
             }
