@@ -39,7 +39,10 @@ class BookcaseFadeOutTest {
         val beforeLeft = leftOf("before")
 
         rule.runOnIdle { state.value = state.value.copy(transition = BookcaseTransition.FadeOut("removed")) }
-        rule.waitForIdle()
+        // The clock is paused, so idling alone draws nothing: one frame starts the snap, the next draws its result.
+        // Two frames are far shorter than the animated fade, which would leave the gap open.
+        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.advanceTimeByFrame()
 
         assertEquals(
             "the spine after the removed one is in the removed one's slot straight away",
