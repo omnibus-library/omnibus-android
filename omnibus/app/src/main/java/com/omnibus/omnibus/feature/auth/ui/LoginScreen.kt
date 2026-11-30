@@ -505,8 +505,9 @@ private fun LockedUsernameField(username: String) {
             .fillMaxWidth()
             .background(palette.bg2, RoundedCornerShape(Radius.md))
             .padding(horizontal = 14.dp, vertical = 13.dp)
-            .clearAndSetSemantics { contentDescription = description }
-            .testTag(ReSignInTestTags.USERNAME),
+            // The tag goes before clearAndSetSemantics, which would otherwise clear it.
+            .testTag(ReSignInTestTags.USERNAME)
+            .clearAndSetSemantics { contentDescription = description },
     ) {
         Text(
             text = username,
