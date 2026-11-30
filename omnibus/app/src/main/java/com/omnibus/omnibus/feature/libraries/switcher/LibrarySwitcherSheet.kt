@@ -108,6 +108,7 @@ fun LibrarySwitcherSheet(
         modifier = modifier,
         onManageLibraries = onManageLibraries,
         onAddLibrary = onAddLibrary,
+        signedOutLibraryIds = uiState.signedOutLibraryIds, // #372
     )
 }
 
@@ -137,6 +138,7 @@ internal fun switchOrClose(library: Library, close: () -> Unit, onSwitchTo: (lib
  * @param centered Whether to show the dialog rather than the bottom sheet.
  * @param onManageLibraries Called after the sheet has closed, when "Manage libraries" was tapped.
  * @param onAddLibrary Called after the sheet has closed, when "Add library" was tapped.
+ * @param signedOutLibraryIds The libraries to tag "Signed out" (#372).
  */
 @Composable
 internal fun LibrarySwitcherLayout(
@@ -147,11 +149,18 @@ internal fun LibrarySwitcherLayout(
     centered: Boolean = LocalWindowInfo.current.containerDpSize.width >= SWITCHER_CENTERED_MIN_WIDTH,
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
+    signedOutLibraryIds: Set<String> = emptySet(), // #372
 ) {
     if (centered) {
-        LibrarySwitcherDialog(libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary)
+        LibrarySwitcherDialog(
+            libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary,
+            signedOutLibraryIds = signedOutLibraryIds,
+        )
     } else {
-        LibrarySwitcherBottomSheet(libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary)
+        LibrarySwitcherBottomSheet(
+            libraries, onLibraryClick, onDismiss, modifier, onManageLibraries, onAddLibrary,
+            signedOutLibraryIds = signedOutLibraryIds,
+        )
     }
 }
 
@@ -165,6 +174,7 @@ private fun LibrarySwitcherBottomSheet(
     modifier: Modifier,
     onManageLibraries: () -> Unit,
     onAddLibrary: () -> Unit,
+    signedOutLibraryIds: Set<String>, // #372
 ) {
     val palette = OmnibusTheme.palette
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -192,6 +202,7 @@ private fun LibrarySwitcherBottomSheet(
             modifier = Modifier.heightIn(max = windowHeight * SHEET_MAX_HEIGHT),
             onManageLibraries = { hideThen { onDismiss(); onManageLibraries() } },
             onAddLibrary = { hideThen { onDismiss(); onAddLibrary() } },
+            signedOutLibraryIds = signedOutLibraryIds,
         )
     }
 }
@@ -205,6 +216,7 @@ private fun LibrarySwitcherDialog(
     modifier: Modifier,
     onManageLibraries: () -> Unit,
     onAddLibrary: () -> Unit,
+    signedOutLibraryIds: Set<String>, // #372
 ) {
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
     Dialog(onDismissRequest = onDismiss) {
@@ -216,6 +228,7 @@ private fun LibrarySwitcherDialog(
                 .heightIn(max = windowHeight * DIALOG_MAX_HEIGHT),
             onManageLibraries = { onDismiss(); onManageLibraries() },
             onAddLibrary = { onDismiss(); onAddLibrary() },
+            signedOutLibraryIds = signedOutLibraryIds,
         )
     }
 }
@@ -228,6 +241,7 @@ internal fun LibrarySwitcherDialogCard(
     modifier: Modifier = Modifier,
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
+    signedOutLibraryIds: Set<String> = emptySet(), // #372
 ) {
     val palette = OmnibusTheme.palette
     Surface(
@@ -243,6 +257,7 @@ internal fun LibrarySwitcherDialogCard(
             modifier = Modifier.padding(top = Spacing.lg),
             onManageLibraries = onManageLibraries,
             onAddLibrary = onAddLibrary,
+            signedOutLibraryIds = signedOutLibraryIds,
         )
     }
 }
@@ -254,6 +269,7 @@ internal fun LibrarySwitcherDialogCard(
  * @param onLibraryClick Called with the library whose row was tapped.
  * @param onManageLibraries Called when the "Manage libraries" action is tapped.
  * @param onAddLibrary Called when the "Add library" action is tapped.
+ * @param signedOutLibraryIds The libraries to tag "Signed out" (#372).
  */
 @Composable
 internal fun LibrarySwitcherContent(
@@ -262,6 +278,7 @@ internal fun LibrarySwitcherContent(
     modifier: Modifier = Modifier,
     onManageLibraries: () -> Unit = {},
     onAddLibrary: () -> Unit = {},
+    signedOutLibraryIds: Set<String> = emptySet(), // #372
 ) {
     val palette = OmnibusTheme.palette
     Column(modifier.fillMaxWidth()) {
@@ -286,7 +303,12 @@ internal fun LibrarySwitcherContent(
             ),
         ) {
             items(libraries, key = { it.id }) { library ->
-                LibraryRow(library, isCurrent = library.isActive, onClick = { onLibraryClick(library) })
+                LibraryRow(
+                    library,
+                    isCurrent = library.isActive,
+                    onClick = { onLibraryClick(library) },
+                    isSignedOut = library.id in signedOutLibraryIds, // #372
+                )
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = Spacing.screen), thickness = 0.5.dp, color = palette.line)
