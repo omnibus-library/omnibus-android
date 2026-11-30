@@ -213,18 +213,20 @@ class LibraryDetailScreenTest {
     @Test
     fun issue374_raTc45_confirmingTheActiveLibraryAsksForTheSwitchingScreen() {
         val calls = mutableListOf<String>()
+        // Built outside the composition, as the screen's own factory would build it.
+        val viewModel = LibraryDetailViewModel(
+            libraryId = home.id,
+            libraries = libraryListOf(home),
+            persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            removal = unusedRemoval(),
+        )
         rule.setContent {
             OmnibusTheme(darkTheme = true) {
                 LibraryDetailScreen(
                     libraryId = home.id,
                     onBack = {},
                     onRemoveActiveLibrary = { calls += it },
-                    viewModel = LibraryDetailViewModel(
-                        libraryId = home.id,
-                        libraries = libraryListOf(home),
-                        persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-                        removal = unusedRemoval(),
-                    ),
+                    viewModel = viewModel,
                 )
             }
         }
