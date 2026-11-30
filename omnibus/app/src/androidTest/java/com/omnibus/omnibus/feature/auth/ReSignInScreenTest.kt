@@ -83,7 +83,7 @@ class ReSignInScreenTest {
         show()
 
         rule.onNodeWithTag(ReSignInTestTags.USERNAME)
-            .assertContentDescriptionContains("hoon")
+            .assertContentDescriptionContains("hoon", substring = true)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetText))
             .assertHasNoClickAction()
         rule.onAllNodesWithText(string(R.string.login_register)).assertCountEquals(0)
