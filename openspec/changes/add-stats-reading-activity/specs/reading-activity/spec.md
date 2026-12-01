@@ -131,9 +131,9 @@ Saved activity MUST only be shown for the library and username it was loaded for
 - **WHEN** the reader switches to a library whose activity has never been loaded, while offline
 - **THEN** no other library's chart is shown, and the page shows "Can't reach your server"
 
-#### Scenario: Another user on the same library
-- **WHEN** one user signs out, a different user signs in to the same library, and the activity can't be loaded
-- **THEN** the first user's chart is not shown
+#### Scenario: Another account on the same server
+- **WHEN** the reader removes a library, adds the same server with a different account, and the new account's activity can't be loaded
+- **THEN** the first account's chart is not shown
 
 ### Requirement: Screen reader summary
 A screen reader MUST read the chart as a single item, saying "Reading activity, last 26 weeks. N active days.", where N is the number of days in the chart with any reading or listening; with one such day it MUST say "1 active day". It MUST NOT stop on individual squares or on the legend.
