@@ -71,6 +71,18 @@ class DefaultReadingActivityStoreTest {
     }
 
     @Test
+    fun keepsAUsersActivityWhenAnotherUserOfTheLibrarySaves() = runBlocking {
+        val libraryId = signedIn(username = "first")
+        saveForCurrentAccount()
+        db.librariesDao().setUsername(libraryId, "second")
+        saveForCurrentAccount(ACTIVITY.copy(lastDay = ACTIVITY.lastDay + 1))
+
+        db.librariesDao().setUsername(libraryId, "first")
+
+        assertEquals(ACTIVITY, store.read())
+    }
+
+    @Test
     fun readsNothingInAnotherLibrary() = runBlocking {
         signedIn(username = "reader")
         saveForCurrentAccount()
@@ -127,8 +139,10 @@ class DefaultReadingActivityStoreTest {
     }
 
     @Test
-    fun deletingALibraryDeletesItsActivity() = runBlocking {
-        val removed = signedIn()
+    fun deletingALibraryDeletesEveryUsersActivityInIt() = runBlocking {
+        val removed = signedIn(username = "first")
+        saveForCurrentAccount()
+        db.librariesDao().setUsername(removed, "second")
         saveForCurrentAccount()
         val kept = signedIn()
         saveForCurrentAccount()

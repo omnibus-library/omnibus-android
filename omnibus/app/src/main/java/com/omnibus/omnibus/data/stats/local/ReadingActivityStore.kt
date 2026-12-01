@@ -23,8 +23,8 @@ interface ReadingActivityStore {
     suspend fun read(): ReadingActivity?
 
     /**
-     * Saves [activity] as [account]'s, replacing what its library had. Pass the account taken before the activity was
-     * requested, so an answer is filed under the account that asked for it, even if that changes while it loads.
+     * Saves [activity] as [account]'s, replacing only what that account had. Pass the account taken before the activity
+     * was requested, so an answer is filed under the account that asked for it, even if that changes while it loads.
      */
     suspend fun save(account: ActivityAccount, activity: ReadingActivity)
 }

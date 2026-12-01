@@ -43,7 +43,7 @@ This spec sets where the app keeps data on the device, and how that data belongs
 ## How data relates
 
 ```
-libraries 1 ──┬── reading_activity  0..1
+libraries 1 ──┬──< reading_activity        0..n  (one per username)
               └──< books 1 ──┬── reading_positions        0..1
                              ├── listening_positions      0..1  (cached and pending)
                              ├── playback_rates           0..1  (cached and pending)
@@ -52,7 +52,7 @@ libraries 1 ──┬── reading_activity  0..1
 ```
 
 - A library has any number of books. A book belongs to exactly one library.
-- A library has at most one saved reading activity. It belongs to the library, not to a book.
+- A library has at most one saved reading activity for each username. It belongs to that user of the library, not to a book.
 - A book has at most one reading position, one listening position, one playback speed and one dismissed resume offer, and any number of listening sessions waiting to be sent.
 
 ## Where data lives
@@ -66,7 +66,7 @@ libraries 1 ──┬── reading_activity  0..1
 | Listening sessions waiting to be sent | Per book | Database: `listening_sessions` |
 | Playback speed, cached and pending | Per book | Database: `playback_rates` |
 | Dismissed resume offer | Per book | Database: `dismissed_resume_offers` |
-| Reading activity, as last loaded | Per library | Database: `reading_activity` |
+| Reading activity, as last loaded | Per library and username | Database: `reading_activity` |
 | Sessions (auth tokens) | Per library | Encrypted DataStore `auth_token.preferences_pb`, one key per library |
 | Library to open after a switch (pending opening) | Device-wide, temporary | DataStore `pending_opening.preferences_pb` |
 | Offline covers | Per library | Disk cache at `files/covers/<library id>/` |
@@ -96,6 +96,7 @@ libraries 1 ──┬── reading_activity  0..1
   - a dismissed resume offer: the source clock of the dismissed position, per book;
   - a reading activity: the username it was loaded for, its last day, the busiest day's seconds, and the seconds of each of its active days.
 - A reading activity MUST only be shown while its library is signed in to the username it was loaded for. Why: a library keeps its data after its session ends, and the username it records can change.
+- Saving a reading activity MUST replace only the one saved for the same library and username. Why: activity is a user's own.
 - A pending listening position or playback speed MUST only be cleared while it still equals the value that was sent, so a newer change made during the send is kept.
 - Listening sessions MUST be sent in the order they were queued.
 - A reading position that failed to send MUST NOT be retried. It stays as the book's local position, as before.
@@ -152,7 +153,7 @@ The data layer follows `docs/engineering/feature-layers.md`.
   - `libraries`: id (a UUID), address (normalized with `ServerAddress.normalize`), name (blank means the host), username (null until known), when added, when last used, and whether it is active.
   - `books`: a local id (auto-generated), `library_id` (foreign key to `libraries.id`) and `book_uuid` (the server's id). `(library_id, book_uuid)` is unique and indexed.
   - `reading_positions`, `listening_positions`, `playback_rates`, `dismissed_resume_offers`: `book_id` (foreign key to `books.id`) as the primary key, plus the fields under "What is stored". `listening_positions` and `playback_rates` keep the cached and pending values as separate columns, each pending group nullable.
-  - `reading_activity`: `library_id` (foreign key to `libraries.id`) as the primary key, `username`, `as_of_day` (days since 1970-01-01), `busiest_day_seconds`, and `days`, a JSON object from day to seconds. The days are only read and written together.
+  - `reading_activity`: `library_id` (foreign key to `libraries.id`) and `username` together as the primary key, `as_of_day` (days since 1970-01-01), `busiest_day_seconds`, and `days`, a JSON object from day to seconds. The days are only read and written together.
   - `listening_sessions`: the client id as the primary key, `book_id` (foreign key to `books.id`, indexed), a queue order, plus the fields under "What is stored".
 - **DAOs.** A `BookDao` beside the libraries code finds or creates a book's row for `(library_id, book_uuid)`. One DAO per domain sits beside that domain's code in `data/<domain>/local/`. Every query for per-book data takes the library id and the book uuid, and joins through `books`; a write first finds or creates the book's row, in the same transaction.
 - **Stores.** `ReadingPositionStore`, `AudioPositionStore`, `PlaybackRateCache` and `CrossFormatDismissStore` keep their interfaces. Their implementations move to Room and scope every call to the active library. `ReadingActivityStore` reads the active library, and saves to the library the activity was requested for.
@@ -176,7 +177,7 @@ The data layer follows `docs/engineering/feature-layers.md`.
 
 **1.2.0** (2026-11-30)
 
-- Adds each library's reading activity, as last loaded, in a new `reading_activity` table (schema version 2). Why: the Stats chart is shown when the server can't be reached.
+- Adds the reading activity last loaded for each library and username, in a new `reading_activity` table (schema version 2). Why: the Stats chart is shown when the server can't be reached.
 
 **1.1.0** (2026-11-25)
 

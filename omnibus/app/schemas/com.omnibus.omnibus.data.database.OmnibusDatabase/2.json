@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "235c3212cf77e5bc32956ac632c602c9",
+    "identityHash": "dc7b4cbb2721e670800b6004fc5fde76",
     "entities": [
       {
         "tableName": "libraries",
@@ -387,7 +387,7 @@
       },
       {
         "tableName": "reading_activity",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`library_id` TEXT NOT NULL, `username` TEXT NOT NULL, `as_of_day` INTEGER NOT NULL, `busiest_day_seconds` INTEGER NOT NULL, `days` TEXT NOT NULL, PRIMARY KEY(`library_id`), FOREIGN KEY(`library_id`) REFERENCES `libraries`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`library_id` TEXT NOT NULL, `username` TEXT NOT NULL, `as_of_day` INTEGER NOT NULL, `busiest_day_seconds` INTEGER NOT NULL, `days` TEXT NOT NULL, PRIMARY KEY(`library_id`, `username`), FOREIGN KEY(`library_id`) REFERENCES `libraries`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "libraryId",
@@ -423,7 +423,8 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "library_id"
+            "library_id",
+            "username"
           ]
         },
         "foreignKeys": [
@@ -443,7 +444,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '235c3212cf77e5bc32956ac632c602c9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dc7b4cbb2721e670800b6004fc5fde76')"
     ]
   }
 }

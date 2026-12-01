@@ -4,7 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 
-/** The `reading_activity` table, one row per library. */
+/** The `reading_activity` table, one row per library and username. */
 @Dao
 interface ReadingActivityDao {
 
