@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -1031,6 +1032,52 @@ class StatsScreenTest {
     }
 
     @Test
+    fun listsTheMostRecentlyOpenedFirst() {
+        setContent(loaded().copy(openBooks = openBooks(3)))
+
+        val tops = listOf("Catching Fire", "Book 1", "Book 2").map { rule.boundsOf(InProgressTestTags.ROW + it).top }
+        assertEquals(tops.sorted(), tops)
+    }
+
+    @Test
+    fun keepsTheOpenBooksWhenTheRangeChanges() {
+        var uiState by mutableStateOf(
+            loaded().copy(
+                openBooks = openBooks(2),
+                rangeSummaries = mapOf(StatsRange.Month to summary(), StatsRange.Year to summary()),
+            ),
+        )
+        rule.setContent {
+            OmnibusTheme {
+                StatsContent(
+                    uiState = uiState,
+                    onRefresh = {},
+                    onRetry = {},
+                    onSelectRange = {},
+                    onRetryRange = {},
+                    onOpenBook = {},
+                )
+            }
+        }
+        rule.runOnIdle { uiState = uiState.copy(range = StatsRange.Year) }
+        tab("YEAR").assertIsSelected()
+
+        assertEquals(
+            listOf("Catching Fire, Suzanne Collins, 31%", "Book 1, Suzanne Collins, 31%"),
+            openBookRows(),
+        )
+    }
+
+    /** What a screen reader reads for each open book row, top to bottom. */
+    private fun openBookRows(): List<String> = rule.onAllNodes(
+        SemanticsMatcher("is an open book row") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(InProgressTestTags.ROW) == true
+        },
+    ).fetchSemanticsNodes()
+        .sortedBy { it.positionInRoot.y }
+        .map { it.config[SemanticsProperties.ContentDescription].joinToString() }
+
+    @Test
     fun saysWhenNothingIsOpen() {
         setContent(loaded().copy(openBooks = emptyList()))
 
@@ -1108,6 +1155,16 @@ class StatsScreenTest {
         setContent(loaded().copy(openBooks = openBooks(2)), onOpenBook = { opened += it })
 
         row("Catching Fire, Suzanne Collins, 31%").performScrollTo().performClick()
+
+        rule.runOnIdle { assertEquals(listOf("Catching Fire"), opened) }
+    }
+
+    @Test
+    fun theOpenActionOpensTheBook() {
+        val opened = mutableListOf<String>()
+        setContent(loaded().copy(openBooks = openBooks(2)), onOpenBook = { opened += it })
+
+        row("Catching Fire, Suzanne Collins, 31%").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
 
         rule.runOnIdle { assertEquals(listOf("Catching Fire"), opened) }
     }
