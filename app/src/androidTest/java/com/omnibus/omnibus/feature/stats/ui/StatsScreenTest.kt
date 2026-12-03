@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -40,9 +41,11 @@ import com.omnibus.omnibus.data.stats.StatsSummary
 import com.omnibus.omnibus.feature.stats.StatsLoadFailure
 import com.omnibus.omnibus.feature.stats.StatsUIState
 import com.omnibus.omnibus.feature.stats.StatsViewModel
+import com.omnibus.omnibus.feature.stats.rangeTotals
 import com.omnibus.omnibus.ui.theme.OmnibusTheme
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -65,10 +68,10 @@ private fun summary(
     previous = PeriodTotals(booksFinished = 4, averageStars = null, listeningSeconds = 0L, pagesRead = 1_000L),
 )
 
-private fun loaded(overall: StatsSummary = summary()) = StatsUIState(
+private fun loaded(overall: StatsSummary = summary(), month: StatsSummary = summary()) = StatsUIState(
     deviceToday = LAST_DAY,
     overall = overall,
-    rangeSummaries = mapOf(StatsRange.Month to summary()),
+    rangeSummaries = mapOf(StatsRange.Month to month),
 )
 
 private val newReader = summary(secondsByDay = emptyMap(), readingSeconds = 0L).copy(booksFinished = 0)
@@ -84,6 +87,9 @@ private class AnsweringStatsRepository(private val result: (StatsRange) -> Stats
 
     override fun today(): Long = LAST_DAY
 }
+
+/** Every node under this one, at any depth. */
+private fun SemanticsNode.descendants(): List<SemanticsNode> = children.flatMap { listOf(it) + it.descendants() }
 
 private class TestLifecycleOwner : LifecycleOwner {
     override val lifecycle = LifecycleRegistry.createUnsafe(this)
@@ -142,6 +148,17 @@ class StatsScreenTest {
         setContent(StatsUIState(deviceToday = LAST_DAY))
 
         rule.onAllNodesWithText("Loading").assertCountEquals(0)
+    }
+
+    @Test
+    fun showsNothingUnderConstruction() {
+        val repository = AnsweringStatsRepository { StatsResult.Success(summary()) }
+        val viewModel = StatsViewModel(repository, SavedStateHandle())
+        rule.setContent { OmnibusTheme { StatsScreen(viewModel = viewModel) } }
+        rule.waitUntil { repository.calls.get() == 2 }
+        rule.onNodeWithTag(StatsScreenTestTags.GENERAL_STATS).assertExists()
+
+        rule.onAllNodesWithText("UNDER CONSTRUCTION", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     @Test
@@ -204,6 +221,27 @@ class StatsScreenTest {
         setContent(loaded())
 
         rule.onNodeWithText(FOOTER).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun putsTheSectionsInOrder() {
+        setContent(loaded())
+
+        val recap = rule.boundsOf(RangeRecapTestTags.RECAP)
+        val general = rule.boundsOf(StatsScreenTestTags.GENERAL_STATS)
+        val footer = rule.boundsOf(StatsScreenTestTags.FOOTER)
+        assertTrue("the recap should end above general stats", recap.bottom <= general.top)
+        assertTrue("the footer should start below general stats", general.bottom <= footer.top)
+    }
+
+    @Test
+    fun showsNothingBelowTheFooter() {
+        setContent(loaded())
+
+        val footer = rule.boundsOf(StatsScreenTestTags.FOOTER)
+        val page = rule.onNodeWithTag(StatsScreenTestTags.PAGE_SCROLLER, useUnmergedTree = true).fetchSemanticsNode()
+        val lowest = with(page.layoutInfo.density) { page.descendants().maxOf { (it.positionInRoot.y + it.size.height).toDp() } }
+        assertEquals("nothing on the page should end below the footer", footer.bottom.value, lowest.value, 1f)
     }
 
     @Test
@@ -310,6 +348,42 @@ class StatsScreenTest {
             rule.boundsOf(RangeTotalsTestTags.TILE + name).let { it.top.value * 10_000 + it.left.value }
         }
         assertEquals(tops.sorted(), tops)
+    }
+
+    @Test
+    fun hasNoTileLabelAsAnItemOfItsOwn() {
+        setContent(loaded())
+        rule.onNodeWithTag(RangeTotalsTestTags.TILE + "Listening").assertExists()
+
+        rule.onAllNodesWithText("LISTENING").assertCountEquals(0)
+    }
+
+    @Test
+    fun readsTheListeningTileWithItsBadge() {
+        val month = summary().let { it.copy(listeningSeconds = 36_000L, previous = it.previous?.copy(listeningSeconds = 0L)) }
+        setContent(loaded(month = month))
+
+        rule.onNodeWithTag(RangeTotalsTestTags.TILE + "Listening").performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Listening, 10 hours, new")))
+    }
+
+    @Test
+    fun keepsTheTotalsTilesHeightWhenSwitchingToLifetime() {
+        val compared = summary().copy(averageStars = 4.0)
+        var range by mutableStateOf(StatsRange.Month)
+        rule.setContent {
+            OmnibusTheme {
+                ProvideStatsSurface(recapCardSurface()) { RangeTotalsTiles(tiles = rangeTotals(compared, range)) }
+            }
+        }
+        val month = rule.boundsOf(RangeTotalsTestTags.TILE + "Finished").let { it.bottom - it.top }
+
+        range = StatsRange.Lifetime
+        rule.onNodeWithTag(RangeTotalsTestTags.TILE + "Finished")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Finished, 4 books")))
+
+        val lifetime = rule.boundsOf(RangeTotalsTestTags.TILE + "Finished").let { it.bottom - it.top }
+        assertEquals(month.value, lifetime.value, 0.5f)
     }
 
     @Test

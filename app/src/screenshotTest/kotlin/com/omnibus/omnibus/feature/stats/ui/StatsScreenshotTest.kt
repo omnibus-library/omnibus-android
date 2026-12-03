@@ -15,6 +15,9 @@ private fun Page(uiState: StatsUIState) {
 @PreviewTest
 @Preview(name = "Phone", widthDp = 360, heightDp = 900)
 @Preview(name = "Phone dark", widthDp = 360, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+// Room for one card but two tiles.
+@Preview(name = "Phone wide", widthDp = 411, heightDp = 900)
+@Preview(name = "Phone wide dark", widthDp = 411, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Unfolded", widthDp = 800, heightDp = 700)
 @Preview(name = "Unfolded dark", widthDp = 800, heightDp = 700, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable

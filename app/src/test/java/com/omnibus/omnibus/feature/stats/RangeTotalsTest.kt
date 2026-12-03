@@ -150,6 +150,10 @@ class RangeTotalsTest : DescribeSpec({
             it("has no badge") {
                 compared().copy(averageStars = null).tile(RangeTotal.HowYouRated).comparison?.badge.shouldBeNull()
             }
+
+            it("keeps its bar") {
+                compared().copy(averageStars = null).tile(RangeTotal.HowYouRated).comparison?.fill.shouldNotBeNull()
+            }
         }
 
         it("compares the change in stars, to one decimal") {

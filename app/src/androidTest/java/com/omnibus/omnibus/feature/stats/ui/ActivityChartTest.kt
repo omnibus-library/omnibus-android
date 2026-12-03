@@ -36,6 +36,9 @@ private const val LAST_DAY = 20_000L
 /** Narrow enough that the grid, about 361dp wide, overflows it on any window. */
 private const val NARROW = 0.25f
 
+/** More swipes than it takes to cross the grid in the narrowest scroller. */
+private const val MAX_SWIPES = 30
+
 /** A chart whose last [activeDays] days are active. */
 private fun gridWith(activeDays: Int) = activityGrid(
     ReadingActivity(
@@ -184,6 +187,38 @@ class ActivityChartTest {
         rule.waitForIdle()
 
         assertEquals(setOf(ChartEdge.Leading, ChartEdge.Trailing), fadedEdges())
+    }
+
+    /** Swipes towards the oldest days until the chart stops moving. */
+    private fun scrollToTheOldestDay() {
+        var left = gridBounds().left
+        repeat(MAX_SWIPES) {
+            rule.onNodeWithTag(ActivityChartTestTags.SCROLLER).performTouchInput { swipeRight() }
+            rule.waitForIdle()
+            val moved = gridBounds().left
+            if (moved == left) return
+            left = moved
+        }
+        error("the chart should stop at the oldest day")
+    }
+
+    @Test
+    fun scrollsBackToTheOldestDay() {
+        setNarrowChart()
+        assertOverflowsTheScroller()
+
+        scrollToTheOldestDay()
+
+        assertEquals(scroller().left.value, gridBounds().left.value, 1f)
+    }
+
+    @Test
+    fun fadesOnlyTheTrailingSideAtTheOldestDay() {
+        setNarrowChart()
+
+        scrollToTheOldestDay()
+
+        assertEquals(setOf(ChartEdge.Trailing), fadedEdges())
     }
 
     @Test

@@ -317,6 +317,7 @@ class StatsViewModelTest : DescribeSpec({
                 viewModel.selectRange(StatsRange.Year)
 
                 viewModel.uiState.value.screen shouldBe StatsScreenState.Loaded
+                viewModel.uiState.value.overall shouldBe overall
             }
 
             it("still lets another range show") {

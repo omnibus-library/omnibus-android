@@ -284,6 +284,19 @@ class DefaultStatsRepositoryTest : DescribeSpec({
             it("reports Unreachable") {
                 sut(unreachableUrl()).load(randomStatsRange()) shouldBe StatsResult.Failure(StatsError.Unreachable)
             }
+
+            context("when an earlier load succeeded") {
+
+                it("reports Unreachable rather than the stats it loaded before") {
+                    val range = randomStatsRange()
+                    val subject = withMockServer(reply(200, body("2026-03-15", "2026-03-15" to 600L))) { server ->
+                        sut(server.url("/")).also { it.load(range).shouldBeTypeOf<StatsResult.Success>() }
+                    }
+
+                    // The server has shut down since.
+                    subject.load(range) shouldBe StatsResult.Failure(StatsError.Unreachable)
+                }
+            }
         }
 
         context("when no server is saved") {
