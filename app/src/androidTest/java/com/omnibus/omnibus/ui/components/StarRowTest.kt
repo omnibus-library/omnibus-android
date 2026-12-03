@@ -1,4 +1,4 @@
-package com.omnibus.omnibus.feature.bookdetail.reviews
+package com.omnibus.omnibus.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.omnibus.omnibus.R
 import com.omnibus.omnibus.feature.bookdetail.detailText
-import com.omnibus.omnibus.ui.components.StarRow
 import com.omnibus.omnibus.ui.theme.OmnibusTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

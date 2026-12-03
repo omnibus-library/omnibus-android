@@ -4,7 +4,6 @@ import com.omnibus.omnibus.data.stats.randomFinishedBook
 import com.omnibus.omnibus.testing.randomInt
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Exhaustive
 import io.kotest.property.checkAll
@@ -35,26 +34,26 @@ class RecentlyFinishedTest : DescribeSpec({
         }
     }
 
-    describe("the stars") {
+    describe("what a row shows at its end") {
 
-        it("are the rating to the nearest half star, for each of these ratings") {
+        it("is the rating to the nearest half star, for each of these ratings") {
             checkAll(Exhaustive.of(1.5 to 1.5f, 4.0 to 4f, 5.0 to 5f, 0.5 to 0.5f, 4.3 to 4.5f, 7.0 to 5f)) { (rating, stars) ->
-                finishedRow(randomFinishedBook().copy(rating = rating)).stars shouldBe stars
+                finishedRow(randomFinishedBook().copy(rating = rating)).rating shouldBe FinishedRating.Stars(stars)
             }
         }
 
         context("when the reader hasn't rated the book") {
 
-            it("are none") {
-                finishedRow(randomFinishedBook().copy(rating = null)).stars.shouldBeNull()
+            it("is a dash") {
+                finishedRow(randomFinishedBook().copy(rating = null)).rating shouldBe FinishedRating.Text("–")
             }
         }
 
         context("when the rating rounds to no stars or isn't a number") {
 
-            it("are none, for each of these ratings") {
+            it("is a dash, for each of these ratings") {
                 checkAll(Exhaustive.of(0.0, 0.2, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) { rating ->
-                    finishedRow(randomFinishedBook().copy(rating = rating)).stars.shouldBeNull()
+                    finishedRow(randomFinishedBook().copy(rating = rating)).rating shouldBe FinishedRating.Text("–")
                 }
             }
         }

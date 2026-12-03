@@ -74,8 +74,6 @@
     <string name="stats_recently_finished_label">Recently finished</string>
     <!-- The Recently finished card's text in place of its rows when the reader has never finished a book. -->
     <string name="stats_recently_finished_empty">Nothing finished yet.</string>
-    <!-- In place of the stars on a Recently finished row for a book the reader hasn't rated. -->
-    <string name="stats_recently_finished_unrated">–</string>
     <!-- What a screen reader says double tapping a Recently finished row does. -->
     <string name="stats_recently_finished_open">Open book</string>
     <!-- The page for a reader who has never read, listened or finished a book. -->

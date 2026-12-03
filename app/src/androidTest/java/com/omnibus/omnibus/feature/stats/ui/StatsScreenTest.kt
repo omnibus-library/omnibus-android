@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -69,6 +71,7 @@ import com.omnibus.omnibus.feature.stats.StatsViewModel
 import com.omnibus.omnibus.feature.stats.rangeTotals
 import com.omnibus.omnibus.ui.theme.OmnibusTheme
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -1253,6 +1256,24 @@ class StatsScreenTest {
     }
 
     @Test
+    fun movesRecentlyFinishedUpWhenInProgressIsHidden() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))).copy(openBooksFailed = true))
+
+        val activity = rule.boundsOf(ActivityChartTestTags.CARD)
+        val finished = rule.boundsOf(RecentlyFinishedTestTags.CARD)
+        val windowWidth = with(rule.density) { rule.onRoot().fetchSemanticsNode().size.width.toDp() }
+        fun near(a: Dp, b: Dp) = abs(a.value - b.value) <= 1f
+        // The grid's next slot: beside reading activity when a column of its width fits there, else below it.
+        val nextSlotIsBeside = activity.right + GRID_GAP + (activity.right - activity.left) <= windowWidth
+        val inNextSlot = if (nextSlotIsBeside) {
+            near(finished.top, activity.top) && near(finished.left, activity.right + GRID_GAP)
+        } else {
+            near(finished.top, activity.bottom + GRID_GAP) && near(finished.left, activity.left)
+        }
+        assertTrue("Recently finished at $finished is not in the slot after reading activity at $activity", inNextSlot)
+    }
+
+    @Test
     fun listsFourOfALongerList() {
         setContent(loaded(overall = summary(finishedBooks = finishedBooks(10))))
 
@@ -1322,6 +1343,16 @@ class StatsScreenTest {
         row(HUNGER_GAMES_ROW).performScrollTo().assert(
             SemanticsMatcher("can be opened") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open book" },
         )
+    }
+
+    @Test
+    fun theOpenActionOpensTheFinishedBook() {
+        val opened = mutableListOf<String>()
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(2))), onOpenBook = { opened += it })
+
+        row(HUNGER_GAMES_ROW).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+        rule.runOnIdle { assertEquals(listOf("The Hunger Games"), opened) }
     }
 
     @Test

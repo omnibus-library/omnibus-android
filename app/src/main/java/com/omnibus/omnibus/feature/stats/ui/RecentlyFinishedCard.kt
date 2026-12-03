@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnibus.omnibus.R
 import com.omnibus.omnibus.data.cover.CoverSize
+import com.omnibus.omnibus.feature.stats.FinishedRating
 import com.omnibus.omnibus.feature.stats.FinishedRow
 import com.omnibus.omnibus.feature.stats.RECENTLY_FINISHED_SHOWN
 import com.omnibus.omnibus.ui.components.BookCover
@@ -163,14 +164,9 @@ private fun FinishedBookRow(row: FinishedRow, onOpen: () -> Unit) {
                 )
             }
         }
-        if (row.stars != null) {
-            StarRow(rating = row.stars, starSize = STAR_SIZE, tint = palette.accent)
-        } else {
-            Text(
-                text = stringResource(R.string.stats_recently_finished_unrated),
-                style = monoTextStyle(11.sp, palette.ink3),
-                maxLines = 1,
-            )
+        when (val rating = row.rating) {
+            is FinishedRating.Stars -> StarRow(rating = rating.stars, starSize = STAR_SIZE, tint = palette.accent)
+            is FinishedRating.Text -> Text(text = rating.text, style = monoTextStyle(11.sp, palette.ink3), maxLines = 1)
         }
     }
 }
