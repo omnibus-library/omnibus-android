@@ -308,10 +308,11 @@ private fun Dial(clock: ReadingClock, modifier: Modifier = Modifier) {
 
 private const val DEGREES_PER_HOUR = 15f
 
-private fun OmnibusPalette.tickColor(tone: ClockTone): Color = when (tone) {
+/** The color of a tick in [tone]: the accent, a darker accent, a darker one still, or a neutral line. */
+internal fun OmnibusPalette.tickColor(tone: ClockTone): Color = when (tone) {
     ClockTone.Hot -> accent
-    ClockTone.Warm -> secondarySeries
-    ClockTone.Cool -> series(0.4f)
+    ClockTone.Warm -> darkerAccent(0.2f)
+    ClockTone.Cool -> darkerAccent(0.4f)
     ClockTone.Idle -> line
 }
 
