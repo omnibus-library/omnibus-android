@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -116,27 +118,31 @@ internal fun BooksByMonthCard(month: BooksByMonth?, modifier: Modifier = Modifie
 private fun MonthColumns(columns: List<MonthColumn>?, modifier: Modifier = Modifier) {
     val palette = OmnibusTheme.palette
     val countStyle = monoTextStyle(8.5.sp, palette.ink3)
-    Column(modifier.fillMaxWidth()) {
-        TextLine { index ->
-            Text(
-                text = columns?.get(index)?.books?.toString().orEmpty(),
-                style = countStyle,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Bars(columns, Modifier.padding(top = COUNT_GAP))
-        TextLine(Modifier.padding(top = INITIAL_GAP)) { index ->
-            val column = columns?.get(index)
-            Text(
-                text = column?.initial.orEmpty(),
-                style = monoTextStyle(10.sp, if (column?.tone == MonthTone.Current) palette.accentText else palette.ink3),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                modifier = Modifier.fillMaxWidth(),
-            )
+    // Left to right in any language, as the months run oldest on the left.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(modifier.fillMaxWidth()) {
+            TextLine { index ->
+                Text(
+                    text = columns?.get(index)?.books?.toString().orEmpty(),
+                    style = countStyle,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Bars(columns, Modifier.padding(top = COUNT_GAP))
+            TextLine(Modifier.padding(top = INITIAL_GAP)) { index ->
+                val column = columns?.get(index)
+                val color = if (column?.tone == MonthTone.Current) palette.accentText else palette.ink3
+                Text(
+                    text = column?.initial.orEmpty(),
+                    style = monoTextStyle(10.sp, color),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -167,9 +173,7 @@ private fun Bars(columns: List<MonthColumn>?, modifier: Modifier = Modifier) {
         repeat(BOOKS_BY_MONTH_MONTHS) { index ->
             val column = columns?.get(index)
             val height = maxOf(stub, size.height * (column?.share ?: 0f))
-            // The oldest month is at the start, as the lines of text above and below lay it out.
-            val start = index * (width + gap)
-            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - width else start
+            val left = index * (width + gap)
             path.reset()
             path.addRoundRect(
                 RoundRect(
@@ -186,9 +190,12 @@ private fun Bars(columns: List<MonthColumn>?, modifier: Modifier = Modifier) {
     }
 }
 
+/** How far the busiest month's bar moves from the accent toward black. */
+private const val PEAK_DARKENING = 0.3f
+
 /** The accent for the current month, a darker accent for the busiest other month, and a neutral for the rest. */
-private fun OmnibusPalette.barColor(tone: MonthTone): Color = when (tone) {
+internal fun OmnibusPalette.barColor(tone: MonthTone): Color = when (tone) {
     MonthTone.Current -> accent
-    MonthTone.Peak -> secondarySeries
+    MonthTone.Peak -> darkerAccent(PEAK_DARKENING)
     MonthTone.Plain -> line
 }
