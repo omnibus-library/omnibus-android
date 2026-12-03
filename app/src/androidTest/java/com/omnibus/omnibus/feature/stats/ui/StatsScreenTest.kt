@@ -50,6 +50,7 @@ import com.omnibus.omnibus.data.library.RecentProgressResult
 import com.omnibus.omnibus.data.library.ResumePoint
 import com.omnibus.omnibus.data.library.SeriesBooksResult
 import com.omnibus.omnibus.data.library.ShelfPreviewsResult
+import com.omnibus.omnibus.data.stats.FinishedBook
 import com.omnibus.omnibus.data.stats.GenreShare
 import com.omnibus.omnibus.data.stats.MonthBooks
 import com.omnibus.omnibus.data.stats.PagesDetail
@@ -99,6 +100,7 @@ private fun summary(
     topAuthors: List<RankedTime> = emptyList(),
     topSubjects: List<RankedTime> = emptyList(),
     booksPerMonth: List<MonthBooks> = emptyList(),
+    finishedBooks: List<FinishedBook> = emptyList(),
 ) = StatsSummary(
     asOfDay = LAST_DAY,
     activity = ReadingActivity(lastDay = LAST_DAY, busiestDaySeconds = 600L, secondsByDay = secondsByDay),
@@ -124,6 +126,7 @@ private fun summary(
     topAuthors = topAuthors,
     topSubjects = topSubjects,
     booksPerMonth = booksPerMonth,
+    finishedBooks = finishedBooks,
 )
 
 /** [count] active days, ending today and one apart, so all of them fall in a spark of at least four weeks. */
@@ -169,6 +172,16 @@ private const val EARLY_JANUARY = LAST_DAY - 64
 private val THREE_THIS_YEAR = listOf(MonthBooks(2025, 12, 4), MonthBooks(2026, 1, 2), MonthBooks(2026, 2, 1))
 
 private const val PACE_LABEL = "At this pace you finish the year on"
+
+/** A finished book [title] by [author], whose uuid is its title. */
+private fun finishedBook(title: String, author: String? = "Suzanne Collins", rating: Double? = 4.0) =
+    FinishedBook(bookUuid = title, title = title, author = author, hasCover = false, rating = rating)
+
+/** [count] finished books, most recently finished first, the first of them The Hunger Games. */
+private fun finishedBooks(count: Int) =
+    List(count) { if (it == 0) finishedBook("The Hunger Games") else finishedBook("Finished $it") }
+
+private const val HUNGER_GAMES_ROW = "The Hunger Games, Suzanne Collins, rated 4 out of 5"
 
 private val newReader = summary(secondsByDay = emptyMap(), readingSeconds = 0L).copy(booksFinished = 0)
 
@@ -1197,5 +1210,127 @@ class StatsScreenTest {
         rule.onNodeWithTag(StatsScreenTestTags.PAGE_SCROLLER).performTouchInput { swipeDown() }
 
         rule.waitUntil { library.recentCalls.get() == 2 }
+    }
+
+    private fun finishedRows() = rule.onAllNodes(
+        SemanticsMatcher("is a finished book row") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(RecentlyFinishedTestTags.ROW) == true
+        },
+    )
+
+    @Test
+    fun labelsTheRecentlyFinishedCard() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))))
+
+        rule.onNode(isHeading() and hasText("RECENTLY FINISHED")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun labelsTheRecentlyFinishedCardWhileLoading() {
+        setContent(StatsUIState(deviceToday = LAST_DAY))
+
+        rule.onNode(isHeading() and hasText("RECENTLY FINISHED")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun drawsFourPlaceholderRowsWhileLoading() {
+        setContent(StatsUIState(deviceToday = LAST_DAY))
+
+        rule.onAllNodesWithTag(RecentlyFinishedTestTags.PLACEHOLDER_ROW).assertCountEquals(4)
+    }
+
+    @Test
+    fun putsRecentlyFinishedAfterInProgress() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))).copy(openBooks = openBooks(1)))
+
+        val inProgress = rule.boundsOf(InProgressTestTags.CARD)
+        val finished = rule.boundsOf(RecentlyFinishedTestTags.CARD)
+        // Beside In progress in a wide window, below it in a narrow one.
+        assertTrue(
+            "Recently finished at $finished is not after In progress at $inProgress",
+            finished.top >= inProgress.bottom || (finished.top == inProgress.top && finished.left >= inProgress.right),
+        )
+    }
+
+    @Test
+    fun listsFourOfALongerList() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(10))))
+
+        finishedRows().assertCountEquals(4)
+    }
+
+    @Test
+    fun listsTheMostRecentlyFinishedFirst() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(10))))
+
+        val tops = listOf("The Hunger Games", "Finished 1", "Finished 2", "Finished 3")
+            .map { rule.boundsOf(RecentlyFinishedTestTags.ROW + it).top }
+        assertEquals(tops.sorted(), tops)
+    }
+
+    @Test
+    fun saysWhenNothingIsFinished() {
+        setContent(loaded(overall = summary(finishedBooks = emptyList())))
+
+        rule.onNodeWithText("Nothing finished yet.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun keepsTheLatestBooksWhenTheRangeHasNoneFinished() {
+        val week = summary(finishedBooks = emptyList())
+        setContent(
+            loaded(overall = summary(finishedBooks = finishedBooks(1)))
+                .copy(range = StatsRange.Week, rangeSummaries = mapOf(StatsRange.Week to week)),
+        )
+
+        row(HUNGER_GAMES_ROW).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun readsEachFinishedBookAsOneItem() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))))
+
+        row(HUNGER_GAMES_ROW).performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithText("The Hunger Games").assertCountEquals(0)
+    }
+
+    @Test
+    fun readsAHalfStarRating() {
+        setContent(loaded(overall = summary(finishedBooks = listOf(finishedBook("Morning Star", "Pierce Brown", 4.5)))))
+
+        row("Morning Star, Pierce Brown, rated 4.5 out of 5").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun readsABookNotRatedAsNotRated() {
+        setContent(loaded(overall = summary(finishedBooks = listOf(finishedBook("Reaper", "Leigh Bardugo", null)))))
+
+        row("Reaper, Leigh Bardugo, not rated").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun readsNoStarOnItsOwn() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))))
+
+        rule.onAllNodes(hasContentDescription("out of 5 stars", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFinishedBookHasAnActionToOpenIt() {
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(1))))
+
+        row(HUNGER_GAMES_ROW).performScrollTo().assert(
+            SemanticsMatcher("can be opened") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open book" },
+        )
+    }
+
+    @Test
+    fun tappingAFinishedBookOpensIt() {
+        val opened = mutableListOf<String>()
+        setContent(loaded(overall = summary(finishedBooks = finishedBooks(2))), onOpenBook = { opened += it })
+
+        row(HUNGER_GAMES_ROW).performScrollTo().performClick()
+
+        rule.runOnIdle { assertEquals(listOf("The Hunger Games"), opened) }
     }
 }
