@@ -125,8 +125,11 @@ class StandoutTilesTest {
     fun showsTheNoteWithFastestRead() {
         setTiles(Standouts(tiles = listOf(tile(Standout.FastestRead, "The Hunger Games", "in a day", true)), true))
 
-        rule.onNodeWithText("Fastest read counts days from your first tracked session", substring = true)
-            .assertIsDisplayed()
+        rule.onNodeWithText(
+            "Fastest read counts days from your first tracked session, over books with at least 30 m of recorded " +
+                "time — reading done before tracking, or on a device that reports nothing, can only make a book " +
+                "look faster than it was.",
+        ).assertIsDisplayed()
     }
 
     @Test

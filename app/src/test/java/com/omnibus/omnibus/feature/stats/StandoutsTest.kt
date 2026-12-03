@@ -170,10 +170,17 @@ class StandoutsTest : DescribeSpec({
         context("when the shortest book is the longest book") {
 
             it("leaves out Shortest book") {
-                val longest = book()
+                val longest = book().copy(bookId = "dune")
 
                 withRecords(NO_RECORDS.copy(longestBook = longest, shortestBook = longest.copy(value = longest.value - 1)))
                     .kinds() shouldNotContain Standout.ShortestBook
+            }
+
+            it("keeps Longest book") {
+                val longest = book().copy(bookId = "dune")
+
+                withRecords(NO_RECORDS.copy(longestBook = longest, shortestBook = longest.copy(value = longest.value - 1)))
+                    .kinds() shouldContainExactly listOf(Standout.LongestBook)
             }
         }
 
@@ -231,6 +238,17 @@ class StandoutsTest : DescribeSpec({
             it("leaves it out") {
                 bareSummary().copy(busiestWeekStartDay = randomLong(10_957L..32_872L), busiestWeekSeconds = 0L)
                     .kinds().shouldBeEmpty()
+            }
+        }
+
+        context("when the busiest week starts before the range") {
+
+            it("shows Busiest week from that Monday") {
+                bareSummary().copy(
+                    asOfDay = day("2026-12-15"),
+                    busiestWeekStartDay = day("2026-11-30"),
+                    busiestWeekSeconds = randomLong(1L..200_000L),
+                ).tile(Standout.BusiestWeek).headline shouldBe "Week of 30 Nov 2026"
             }
         }
 
