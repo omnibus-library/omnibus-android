@@ -800,6 +800,23 @@ class StatsScreenTest {
     }
 
     @Test
+    fun showsTheSplitWhenNoBookHasAGenre() {
+        setContent(
+            loaded(
+                month = summary(
+                    genreShares = emptyList(),
+                    genreTaggedBooks = 0,
+                    booksActive = 3,
+                    readingSeconds = 600L,
+                    listeningSeconds = 1_200L,
+                ),
+            ),
+        )
+
+        rule.onNodeWithTag(TimeSplitTestTags.READ).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun countsTheBooksWithoutAGenre() {
         setContent(loaded(month = summary(genreTaggedBooks = 6, booksActive = 8)))
 
