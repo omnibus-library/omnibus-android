@@ -204,7 +204,7 @@ private fun MainButton(
     )
     val fill = fillState.value
     val flip = remember { Animatable(1f) }
-    val iconScale = flip.value
+    val iconScale = if (primary.label.isListening) 1f else flip.value
     val scope = rememberCoroutineScope()
     val flips = !primary.label.isListening && !reducedMotion
     Box(
