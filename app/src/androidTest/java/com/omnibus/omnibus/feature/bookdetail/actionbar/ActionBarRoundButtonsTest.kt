@@ -15,9 +15,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import com.omnibus.omnibus.R
 import com.omnibus.omnibus.feature.bookdetail.BookDetailDestination
-import com.omnibus.omnibus.feature.bookdetail.detailText
 import com.omnibus.omnibus.feature.bookdetail.testDetailBook
 import com.omnibus.omnibus.ui.theme.OmnibusTheme
 import com.omnibus.omnibus.ui.theme.Oklch
@@ -69,12 +67,20 @@ class ActionBarRoundButtonsTest {
         rule.setRoundButtons(actions, onRead = { calls += it })
 
         rule.onNodeWithTag(ActionBarTestTags.ROUND_READ)
-            .assertContentDescriptionEquals(detailText(R.string.book_detail_listen_read))
+            .assertContentDescriptionEquals("Read")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
         rule.onNodeWithTag(ActionBarTestTags.ROUND_READ).performClick()
         rule.waitForIdle()
         assertEquals(listOf(readTo), calls)
+    }
+
+    @Test
+    fun issue443_enabledListenIsDescribedAsListen() {
+        val actions = mutableStateOf<List<RoundAction>>(listOf(listenOn, immersive))
+        rule.setRoundButtons(actions)
+
+        rule.onNodeWithTag(ActionBarTestTags.ROUND_LISTEN).assertContentDescriptionEquals("Listen")
     }
 
     // TC-21
@@ -85,7 +91,7 @@ class ActionBarRoundButtonsTest {
         rule.setRoundButtons(actions, onListen = { calls += it })
 
         rule.onNodeWithTag(ActionBarTestTags.ROUND_LISTEN)
-            .assertContentDescriptionEquals(detailText(R.string.book_detail_listen_listen_offline))
+            .assertContentDescriptionEquals("Listen. The audiobook needs a connection.")
             .assertIsNotEnabled()
         rule.onNodeWithTag(ActionBarTestTags.ROUND_LISTEN).performClick()
         rule.waitForIdle()

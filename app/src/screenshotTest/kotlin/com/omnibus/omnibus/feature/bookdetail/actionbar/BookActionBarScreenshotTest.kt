@@ -74,3 +74,18 @@ fun BookActionBarListening() {
         ),
     )
 }
+
+/** The main button reading, with Listen dimmed because the audiobook can't open offline. */
+@PreviewTest
+@PreviewLightDark
+@Composable
+fun BookActionBarListenOffline() {
+    val uuid = shotBook().uuid
+    BarShot(
+        ActionLabel.ContinueReading(chapter = null),
+        listOf(
+            RoundAction.Listen(false, ListenTarget.Open(BookDetailDestination.Player(uuid, 7L))),
+            RoundAction.ImmersiveRead(BookDetailDestination.Reader(uuid), 7L, loadsAudio = false),
+        ),
+    )
+}
