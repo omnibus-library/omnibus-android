@@ -92,7 +92,7 @@ private fun ReadRoundButton(onClick: () -> Unit) {
     }
 }
 
-/** Immersive read: a faint ink wash and the book with sound waves. It is never dimmed. */
+/** Immersive read, shown as Read along: a faint ink wash and the book with a headphones badge. It is never dimmed. */
 @Composable
 private fun ImmersiveReadRoundButton(onClick: () -> Unit) {
     val palette = OmnibusTheme.palette
@@ -104,7 +104,7 @@ private fun ImmersiveReadRoundButton(onClick: () -> Unit) {
         rim = null,
         onClick = onClick,
     ) {
-        Icon(ImmersiveReadIcon, contentDescription = null, tint = palette.ink0, modifier = Modifier.size(21.dp))
+        Icon(ReadAlongIcon, contentDescription = null, tint = palette.ink0, modifier = Modifier.size(28.dp))
     }
 }
 

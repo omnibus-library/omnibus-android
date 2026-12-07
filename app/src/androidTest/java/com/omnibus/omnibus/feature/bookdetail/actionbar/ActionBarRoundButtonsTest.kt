@@ -94,13 +94,13 @@ class ActionBarRoundButtonsTest {
 
     // TC-42
     @Test
-    fun issue99_tc42_immersiveDescribedAndClickable() {
+    fun issue99_tc42_readAlongDescribedAndClickable() {
         val calls = mutableListOf<RoundAction.ImmersiveRead>()
         val actions = mutableStateOf<List<RoundAction>>(listOf(listenOn, immersive))
         rule.setRoundButtons(actions, onImmersiveRead = { calls += it })
 
         rule.onNodeWithTag(ActionBarTestTags.ROUND_IMMERSIVE)
-            .assertContentDescriptionEquals(detailText(R.string.book_detail_listen_immersive_read))
+            .assertContentDescriptionEquals("Read along")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
         rule.waitForIdle()
