@@ -37,7 +37,6 @@ private val listenOff = RoundAction.Listen(false, ListenTarget.Open(BookDetailDe
  */
 private fun ComposeContentTestRule.setRoundButtons(
     actions: State<List<RoundAction>>,
-    reducedMotion: Boolean = true,
     onRead: (RoundAction.Read) -> Unit = {},
     onListen: (RoundAction.Listen) -> Unit = {},
     onImmersiveRead: (RoundAction.ImmersiveRead) -> Unit = {},
@@ -51,7 +50,6 @@ private fun ComposeContentTestRule.setRoundButtons(
                     onRead = onRead,
                     onListen = onListen,
                     onImmersiveRead = onImmersiveRead,
-                    reducedMotion = reducedMotion,
                 )
             }
         }
@@ -77,37 +75,6 @@ class ActionBarRoundButtonsTest {
         rule.onNodeWithTag(ActionBarTestTags.ROUND_READ).performClick()
         rule.waitForIdle()
         assertEquals(listOf(readTo), calls)
-    }
-
-    // TC-12
-    @Test
-    fun issue99_tc12_tapDoesNotWaitForPulse() {
-        rule.mainClock.autoAdvance = false
-        val calls = mutableListOf<RoundAction.Listen>()
-        val actions = mutableStateOf<List<RoundAction>>(listOf(listenOn, immersive))
-        rule.setRoundButtons(actions, reducedMotion = false, onListen = { calls += it })
-
-        rule.onNodeWithTag(ActionBarTestTags.ROUND_LISTEN).performClick()
-        rule.waitForIdle()
-        assertEquals(listOf(listenOn), calls)
-    }
-
-    // TC-13
-    @Test
-    fun issue99_tc13_reducedMotionNeverAnimatesBars() {
-        rule.mainClock.autoAdvance = false
-        val actions = mutableStateOf<List<RoundAction>>(listOf(listenOn, immersive))
-        rule.setRoundButtons(actions, reducedMotion = true)
-
-        rule.onNodeWithTag(ActionBarTestTags.ROUND_LISTEN).performClick()
-        rule.mainClock.advanceTimeBy(3_000L)
-        rule.waitForIdle()
-
-        for (index in ListenBarRest.indices) {
-            val scale = rule.onNodeWithTag("${ActionBarTestTags.LISTEN_BAR}-$index", useUnmergedTree = true)
-                .fetchSemanticsNode().config[ListenBarScaleKey]
-            assertEquals(ListenBarRest[index], scale, 1e-4f)
-        }
     }
 
     // TC-21

@@ -38,7 +38,6 @@ private fun BarShot(label: ActionLabel, actions: List<RoundAction>) {
                         onRead = {},
                         onListen = {},
                         onImmersiveRead = {},
-                        reducedMotion = true,
                     )
                 },
             )

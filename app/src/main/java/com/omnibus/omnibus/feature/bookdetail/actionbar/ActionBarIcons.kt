@@ -1,12 +1,5 @@
 package com.omnibus.omnibus.feature.bookdetail.actionbar
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -79,24 +72,4 @@ internal val ImmersiveReadIcon: ImageVector by lazy {
             strokeLineJoin = StrokeJoin.Round,
         )
         .build()
-}
-
-/** The four-bar audio mark for the listening labels: 18 by 16 dp, bars 3 dp wide with 2 dp gaps, bottom-aligned. */
-@Composable
-internal fun AudioBarsMark(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(width = 18.dp, height = 16.dp)) {
-        val barWidth = 3.dp.toPx()
-        val gap = 2.dp.toPx()
-        val radius = CornerRadius(1.5.dp.toPx())
-        val heights = listOf(0.45f, 1f, 0.6f, 0.8f)
-        heights.forEachIndexed { index, fraction ->
-            val barHeight = size.height * fraction
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(index * (barWidth + gap), size.height - barHeight),
-                size = Size(barWidth, barHeight),
-                cornerRadius = radius,
-            )
-        }
-    }
 }

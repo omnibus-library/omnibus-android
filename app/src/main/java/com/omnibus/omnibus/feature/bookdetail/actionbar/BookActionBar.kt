@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -58,7 +59,6 @@ internal object ActionBarTestTags {
     const val ROUND_READ = "book-action-bar-round-read"
     const val ROUND_LISTEN = "book-action-bar-round-listen"
     const val ROUND_IMMERSIVE = "book-action-bar-round-immersive"
-    const val LISTEN_BAR = "book-action-bar-listen-bar"
 }
 
 /** The Check in pill's wash and 1 dp rim. */
@@ -247,9 +247,13 @@ private fun MainButton(
         ) {
             val iconModifier = Modifier.testTag(ActionBarTestTags.ICON)
             if (primary.label.isListening) {
-                AudioBarsMark(
-                    colors.content,
-                    iconModifier.semantics { this[ActionBarIconScaleKey] = 1f },
+                Icon(
+                    painterResource(R.drawable.ic_category_audiobooks),
+                    contentDescription = null,
+                    tint = colors.content,
+                    modifier = iconModifier
+                        .size(21.dp)
+                        .semantics { this[ActionBarIconScaleKey] = 1f },
                 )
             } else {
                 Icon(
