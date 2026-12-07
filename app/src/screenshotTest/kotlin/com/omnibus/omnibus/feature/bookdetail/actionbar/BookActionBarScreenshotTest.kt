@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.omnibus.omnibus.feature.bookdetail.BookDetailDestination
@@ -45,11 +48,8 @@ private fun BarShot(label: ActionLabel, actions: List<RoundAction>) {
     }
 }
 
-/** The main button reading, with Listen and Immersive read beside it. */
-@PreviewTest
-@PreviewLightDark
 @Composable
-fun BookActionBarReading() {
+private fun ReadingBarShot() {
     val uuid = shotBook().uuid
     BarShot(
         ActionLabel.ContinueReading(chapter = null),
@@ -58,6 +58,24 @@ fun BookActionBarReading() {
             RoundAction.ImmersiveRead(BookDetailDestination.Reader(uuid), 7L, loadsAudio = true),
         ),
     )
+}
+
+/** The main button reading, with Listen and Immersive read beside it. */
+@PreviewTest
+@PreviewLightDark
+@Composable
+fun BookActionBarReading() {
+    ReadingBarShot()
+}
+
+/** The same bar right to left: the badge on Read along sits at the bottom-trailing corner, which is now the left. */
+@PreviewTest
+@PreviewLightDark
+@Composable
+fun BookActionBarReadingRtl() {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        ReadingBarShot()
+    }
 }
 
 /** The main button listening, with Read and Immersive read beside it. */
