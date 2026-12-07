@@ -59,6 +59,7 @@ internal val ReadAlongIcon: ImageVector by lazy {
         defaultHeight = 28.dp,
         viewportWidth = 28f,
         viewportHeight = 28f,
+        autoMirror = true,
     )
         .addGroup(clipPathData = addPathNodes(BADGE_CUT_OUT))
         .addGroup(scaleX = BOOK_SCALE, scaleY = BOOK_SCALE)

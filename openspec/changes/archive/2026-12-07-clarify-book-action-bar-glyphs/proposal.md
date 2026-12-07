@@ -16,7 +16,6 @@ A TestFlight tester on iOS could not tell what the two round buttons beside the 
 - The bar's layout, sizes, colours and order.
 - Renaming the Immersive read types, test tag and string key, which stay as they are.
 - A replacement for the Listen pulse.
-- Mirroring the glyphs in right-to-left layouts.
 
 ## Capabilities
 

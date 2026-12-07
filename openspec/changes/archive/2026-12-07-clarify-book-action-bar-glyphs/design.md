@@ -35,9 +35,9 @@ Listen and the listening main button draw `painterResource(R.drawable.ic_categor
 
 ### Read along: one vector with a transparent cut-out
 
-`ReadAlongIcon` in `ActionBarIcons.kt` is one 28 by 28 `ImageVector`, unmirrored like `OpenBookIcon`. The book is `OpenBookIcon`'s three paths (shared, not copied) scaled to a 22 unit box at the top-start corner. The headphones are the path from the drawable above, scaled to 12 units and centred in a circle of about 17 units at the bottom-trailing corner, with a heavier stroke so they weigh as much as the book.
+`ReadAlongIcon` in `ActionBarIcons.kt` is one 28 by 28 `ImageVector` with `autoMirror` on, as `FinishChevronIcon` has. The book is `OpenBookIcon`'s three paths (shared, not copied) scaled to a 22 unit box at the top-start corner. The headphones are the path from the drawable above, scaled to 12 units and centred in a circle of about 17 units at the bottom-trailing corner, with a heavier stroke so they weigh as much as the book.
 
-The circle is cut out of the book with a clip path: the group's clip is the whole viewport plus the circle wound the other way, so the non-zero rule leaves the circle empty. The cut-out is transparent, so the button's wash shows between the book and the badge on every fill. One drawing keeps the badge and the cut-out aligned in right-to-left layouts, where separate layers would each need their own handling.
+The circle is cut out of the book with a clip path: the group's clip is the whole viewport plus the circle wound the other way, so the non-zero rule leaves the circle empty. The cut-out is transparent, so the button's wash shows between the book and the badge on every fill. One drawing, mirrored as a whole in right-to-left layouts, keeps the badge bottom-trailing and aligned with the cut-out, where separate layers would each need their own handling.
 
 The glyph is 28 dp, so the book part is about 22 dp and matches the 21 dp Read glyph. The comp's badge proportions stay: a smaller badge was too hard to tell from the plain book on iOS.
 
