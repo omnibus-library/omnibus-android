@@ -17,7 +17,7 @@
   - Move the Fastest read note out of `StandoutTiles` and place it under the recap grid.
 
   Verify with `./gradlew assembleDebug`, and check that `stats-standouts` "Note shown" still passes in `StandoutTilesTest`.
-- [ ] 1.4 Rewrite `StatsGridTest` (instrumented) for the `stats-page` "Card grid" and "Row balance" scenarios:
+- [x] 1.4 Rewrite `StatsGridTest` (instrumented) for the `stats-page` "Card grid" and "Row balance" scenarios:
   - each row's first item starts at the grid's start and its last ends at the grid's end, within 1px
   - a tile beside a card is half the card's width and as tall as it
   - a card alone on the last row spans the grid
@@ -25,7 +25,7 @@
   - keep the equal-heights test
 
   Wrap the standalone `RangeTotalsTiles` and `StandoutTiles` in `StandoutTilesTest` and `StatsScreenTest` (around line 670) in a `StatsGrid`. Add a `StatsScreenTest` case for the recap rows at 600dp. Run `./gradlew connectedAndroidTest`.
-- [ ] 1.5 Check `reading-activity` "Card in the grid". `StatsScreenTest`'s card-beside-card and square-size tests should pass unchanged. Run `./gradlew connectedAndroidTest`.
+- [x] 1.5 Check `reading-activity` "Card in the grid". `StatsScreenTest`'s card-beside-card and square-size tests should pass unchanged. Run `./gradlew connectedAndroidTest`.
 - [x] 1.6 Screenshots:
   - Wrap the standalone tiles in `StandoutsScreenshotTest` in a `StatsGrid`.
   - Add the recap at 600dp to `RangeTotalsScreenshotTest` and the page at 1200dp to `StatsScreenshotTest`, each in light and dark.
